@@ -67,6 +67,26 @@ broken source is never reported as safe.
 The [behavioral detection guide](docs/behavioral-telemetry-and-detection.md)
 covers the privacy limits and design decisions.
 
+## How I built this
+
+UtoAegis began as a [small file hash scanner](https://github.com/Utopias187/UtoAegis-Behavioral-Detection/commit/6d20474) and kept growing. I wanted to learn how endpoint security works by building it, move into security work, and end up with a real product.
+
+**Decisions**
+
+- **"Unknown" never means "safe".** A file that matches nothing is reported as having no known threat, and missing data lowers confidence instead of passing quietly.
+- **Watch first, act later.** The Windows service only observes by default. Quarantine has to be turned on.
+- **Separate permissions.** The part that downloads updates can write threat data. The part that scans files can only read it.
+- **No home-made YARA.** I looked at YARA-X for richer rules. Shipping and isolating a native library deserved its own milestone, and I didn't want to write a partial copy of its language. The engine matches exact bytes for now, and YARA-X can be added behind the same interface.
+
+**What went wrong**
+
+- **The scanner needed access it didn't have.** Checking for new threat data reused a status check that opens the updater's lock file for writing, so the read-only service could fail on its first check. An audit after that milestone caught it. [The fix](https://github.com/Utopias187/UtoAegis-Behavioral-Detection/commit/42e43a4) is a separate read-only path, with a test that holds the updater's lock while it runs.
+- **A badly timed interruption could break the security log.** If cleanup stopped halfway, leftover old records were treated as part of the log at the next start. [Cleanup now recovers](https://github.com/Utopias187/UtoAegis-Behavioral-Detection/commit/2476efc), and a test recreates that interruption.
+
+**AI tools:** they wrote roughly half of the code, and I wrote the other half. The same automated tests run on all of it.
+
+The [development journal](docs/development-journal.md) has the full record, milestone by milestone.
+
 ## The rest of UtoAegis
 
 This repository also contains the 17 milestones before this one, described below.
