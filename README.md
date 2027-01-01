@@ -1,6 +1,75 @@
-# UtoAegis
+# UtoAegis: behavioral detection
+
+[![CI](https://github.com/Utopias187/UtoAegis-Behavioral-Detection/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Utopias187/UtoAegis-Behavioral-Detection/actions/workflows/ci.yml)
 
 Copyright © 2026 Francisco Jaimes. All rights reserved.
+
+Windows endpoint security in C# and .NET 10. This repository is milestone 18 of
+[UtoAegis](https://uto-aegis.vercel.app): it watches what each running program
+does, scores it, and explains every point of the score.
+
+## What it detects
+
+It collects process, registry, file, network and image-load events from Windows
+(ETW), groups them by program over a five-minute window, and looks for these
+signals:
+
+| Signal | Points |
+| --- | ---: |
+| Changes a registry location used to start programs automatically | 15 |
+| Loads an image with an invalid signature | 15 |
+| Changes many files quickly (at least 20) | 20 |
+| Connects out to a public address | 8 |
+| Startup registry change **and** a public connection | 25 more |
+| Invalid image **and** a public connection | 25 more |
+| Runs elevated **and** changes a startup registry location | 20 |
+
+A weak signal earns part of its points, and each category has a cap. A score of
+35 or more means `Review`, and 85 or more means `Malicious`.
+
+## Sample results
+
+These come from the
+[calibration data](tests/UtoAegis.Core.Tests/Fixtures/Behavior/behavior-calibration-corpus.json),
+and a test fails if any of them changes:
+
+| What the program did | Score | Verdict |
+| --- | ---: | --- |
+| Changed 10 files, made one public connection | 8 | `NoKnownThreat` |
+| One startup registry change | 8 | `NoKnownThreat` |
+| Startup registry change, then a public connection | 38 | `Review` |
+| All of the signals above | 100 | `Malicious` |
+| The same, but some events were lost | 100 | `Review`, confidence 70% |
+| Nothing seen, and the event source was unreliable | 0 | `Inconclusive` |
+
+The last two rows matter most: lost events lower confidence, and silence from a
+broken source is never reported as safe.
+
+## Known limits
+
+- **The default policy is cautious.** With the default weights, `Malicious`
+  needs every signal at once. The strongest result without one of them is 83, so
+  a serious threat can stop at `Review`.
+- **Bulk file changes alone are not flagged.** They score 20, because builds and
+  backups do the same thing. Ransomware that only rewrites files would therefore
+  be missed by this layer.
+- The scores are tested against made-up event sequences, not live malware.
+
+## Where to start reading
+
+| File | What it does |
+| --- | --- |
+| [`BehaviorCorrelationEngine.cs`](src/UtoAegis.Core/Behavior/BehaviorCorrelationEngine.cs) | Turns events into signals, a score and a verdict |
+| [`BehaviorScoringPolicy.cs`](src/UtoAegis.Core/Behavior/BehaviorScoringPolicy.cs) | The weights, caps and thresholds |
+| [`BoundedBehaviorEventIngestor.cs`](src/UtoAegis.Core/Behavior/BoundedBehaviorEventIngestor.cs) | A limited queue that reports lost events instead of hiding them |
+| [`WindowsKernelBehaviorSource.cs`](src/UtoAegis.Infrastructure/Behavior/WindowsKernelBehaviorSource.cs) | Collects the events from Windows |
+
+The [behavioral detection guide](docs/behavioral-telemetry-and-detection.md)
+covers the privacy limits and design decisions.
+
+## The rest of UtoAegis
+
+This repository also contains the 17 milestones before this one, described below.
 
 UtoAegis is an incrementally developed Windows endpoint-security product. It
 currently combines safe SHA-256 hashing, a versioned local reputation database,
