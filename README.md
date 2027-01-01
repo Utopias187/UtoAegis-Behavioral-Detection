@@ -69,7 +69,7 @@ covers the privacy limits and design decisions.
 
 ## How I built this
 
-UtoAegis began as a [small file hash scanner](https://github.com/Utopias187/UtoAegis-Behavioral-Detection/commit/6d20474) and kept growing. I wanted to learn how endpoint security works by building it, move into security work, and end up with a real product.
+UtoAegis began as a [small file hash scanner](https://github.com/Utopias187/UtoAegis-Behavioral-Detection/commit/c757a83) and kept growing. I wanted to learn how endpoint security works by building it, move into security work, and end up with a real product.
 
 **Decisions**
 
@@ -80,8 +80,8 @@ UtoAegis began as a [small file hash scanner](https://github.com/Utopias187/UtoA
 
 **What went wrong**
 
-- **The scanner needed access it didn't have.** Checking for new threat data reused a status check that opens the updater's lock file for writing, so the read-only service could fail on its first check. An audit after that milestone caught it. [The fix](https://github.com/Utopias187/UtoAegis-Behavioral-Detection/commit/42e43a4) is a separate read-only path, with a test that holds the updater's lock while it runs.
-- **A badly timed interruption could break the security log.** If cleanup stopped halfway, leftover old records were treated as part of the log at the next start. [Cleanup now recovers](https://github.com/Utopias187/UtoAegis-Behavioral-Detection/commit/2476efc), and a test recreates that interruption.
+- **The scanner needed access it didn't have.** Checking for new threat data reused a status check that opens the updater's lock file for writing, so the read-only service could fail on its first check. An audit after that milestone caught it. [The fix](https://github.com/Utopias187/UtoAegis-Behavioral-Detection/commit/2757c50) is a separate read-only path, with a test that holds the updater's lock while it runs.
+- **A badly timed interruption could break the security log.** If cleanup stopped halfway, leftover old records were treated as part of the log at the next start. [Cleanup now recovers](https://github.com/Utopias187/UtoAegis-Behavioral-Detection/commit/6c795cf), and a test recreates that interruption.
 
 **AI tools:** they wrote roughly half of the code, and I wrote the other half. The same automated tests run on all of it.
 
