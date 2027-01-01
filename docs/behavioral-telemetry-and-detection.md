@@ -64,6 +64,24 @@ connection, loading an unsigned module, writing a file, or changing a registry
 value is not independently malicious. Correlated observations remain
 heuristics and stay distinguishable from exact hash or byte-signature evidence.
 
+## Default policy version 1
+
+Policy `utoaegis.behavior.default` version 1 uses review threshold 35 and
+malicious threshold 85. It favors missing a detection over acting on a harmless
+program, because `Malicious` can authorize an automatic response:
+
+- With the default weights and caps, `Malicious` requires a startup registry
+  change, a public connection, an invalid image, rapid file changes, and an
+  elevated process in one window. The highest score without one of them is 83.
+- Rapid file changes alone score 20. Builds, backups, and archive tools behave
+  the same way, and a calibration test keeps 200 benign changes below review.
+  The cost is that ransomware which only rewrites files is not flagged here.
+- `DefenseEvasion` has a cap because every category needs one, but no rule
+  produces it yet.
+
+Changing a weight or threshold requires a new policy version and updated
+calibration data.
+
 ## Bounds, backpressure, and retention
 
 Schema version 1 establishes these implementation limits:
